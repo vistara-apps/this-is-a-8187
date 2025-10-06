@@ -1,0 +1,28 @@
+{
+  "name": "laststanding-contracts",
+  "version": "1.0.0",
+  "description": "Smart contracts for LastStanding game on Base network",
+  "scripts": {
+    "build": "forge build",
+    "test": "forge test",
+    "test:coverage": "forge coverage",
+    "deploy:base-sepolia": "forge script script/Deploy.s.sol --rpc-url base-sepolia --broadcast --verify",
+    "deploy:base": "forge script script/Deploy.s.sol --rpc-url base --broadcast --verify",
+    "lint": "chainlint .",
+    "format": "forge fmt",
+    "clean": "forge clean"
+  },
+  "dependencies": {},
+  "devDependencies": {},
+  "keywords": [
+    "solidity",
+    "smart-contracts",
+    "base",
+    "usdc",
+    "chainlink-vrf",
+    "game",
+    "defi"
+  ],
+  "author": "LastStanding Team",
+  "license": "MIT"
+}

@@ -1,10 +1,12 @@
 import { useState, useEffect } from 'react';
+import { useAccount } from 'wagmi';
+import { useLastStandingContract } from './useLastStandingContract';
 
 interface Round {
   roundId: number;
   startTime: Date;
   endTime: Date;
-  status: 'Active' | 'Completed' | 'Cancelled';
+  status: 'Active' | 'Completed' | 'Cancelled' | 'Preparing';
   totalPool: number;
   platformSeed: number;
   eliminatedNumbers: number[];
@@ -23,93 +25,113 @@ interface Bet {
   status: 'active' | 'eliminated' | 'won' | 'cancelled';
 }
 
+const statusMap = ['Preparing', 'Active', 'Completed', 'Cancelled'] as const;
+const betStatusMap = ['active', 'eliminated', 'won', 'cancelled'] as const;
+
 export const useGameState = () => {
-  const [currentRound, setCurrentRound] = useState<Round>({
+  const { address } = useAccount();
+  const {
+    currentRound: contractRound,
+    userBets: contractUserBets,
+    availableNumbers: contractAvailableNumbers,
+    eliminatedNumbers: contractEliminatedNumbers,
+    timeToNextElimination: contractTimeToNextElimination,
+    placeBet: contractPlaceBet,
+    isSupported,
+    formatUSDC,
+    refetchAll,
+    isPending,
+    isConfirming,
+    isConfirmed,
+    error,
+  } = useLastStandingContract();
+
+  // Fallback to mock data if contract is not available
+  const [mockCurrentRound] = useState<Round>({
     roundId: 42,
-    startTime: new Date(Date.now() - 3 * 3600000), // Started 3 hours ago
-    endTime: new Date(Date.now() + 21 * 3600000), // Ends in 21 hours
+    startTime: new Date(Date.now() - 3 * 3600000),
+    endTime: new Date(Date.now() + 21 * 3600000),
     status: 'Active',
-    totalPool: 0.1234,
-    platformSeed: 0.05,
-    eliminatedNumbers: [15, 3, 22], // 3 numbers eliminated
+    totalPool: 123.45,
+    platformSeed: 2.47,
+    eliminatedNumbers: [15, 3, 22],
   });
 
-  const [userBets, setUserBets] = useState<Bet[]>([]);
-  const [timeToNextElimination, setTimeToNextElimination] = useState(2847); // 47 minutes 27 seconds
+  const [mockUserBets] = useState<Bet[]>([]);
+  const [mockTimeToNextElimination, setMockTimeToNextElimination] = useState(2847);
 
-  // Mock available numbers (24 total minus eliminated)
-  const allNumbers = Array.from({ length: 24 }, (_, i) => i + 1);
-  const availableNumbers = allNumbers.filter(n => !currentRound.eliminatedNumbers.includes(n));
+  // Use contract data if available, otherwise use mock data
+  const currentRound: Round = isSupported && contractRound ? {
+    roundId: Number(contractRound.roundId),
+    startTime: new Date(Number(contractRound.startTime) * 1000),
+    endTime: contractRound.endTime > 0 ? new Date(Number(contractRound.endTime) * 1000) : new Date(),
+    status: statusMap[contractRound.status] || 'Active',
+    totalPool: parseFloat(formatUSDC(contractRound.totalPool)),
+    platformSeed: parseFloat(formatUSDC(contractRound.platformFee)),
+    eliminatedNumbers: contractEliminatedNumbers,
+    winningNumber: contractRound.winningNumber > 0 ? Number(contractRound.winningNumber) : undefined,
+    winner: contractRound.winner !== '0x0000000000000000000000000000000000000000' ? contractRound.winner : undefined,
+  } : mockCurrentRound;
+
+  const userBets: Bet[] = isSupported && contractUserBets ? contractUserBets.map(bet => ({
+    betId: bet.betId.toString(),
+    roundId: Number(bet.roundId),
+    user: bet.user,
+    number: Number(bet.number),
+    amount: parseFloat(formatUSDC(bet.amount)),
+    timestamp: new Date(Number(bet.timestamp) * 1000),
+    isWinner: bet.status === 2, // Won status
+    status: betStatusMap[bet.status] || 'active',
+  })) : mockUserBets;
+
+  const availableNumbers = isSupported ? contractAvailableNumbers : 
+    Array.from({ length: 24 }, (_, i) => i + 1).filter(n => !mockCurrentRound.eliminatedNumbers.includes(n));
+
+  const eliminatedNumbers = isSupported ? contractEliminatedNumbers : mockCurrentRound.eliminatedNumbers;
+
+  const timeToNextElimination = isSupported ? contractTimeToNextElimination : mockTimeToNextElimination;
 
   const isRoundActive = currentRound.status === 'Active';
 
-  // Countdown timer
+  // Mock countdown timer for fallback
   useEffect(() => {
-    const interval = setInterval(() => {
-      setTimeToNextElimination(prev => Math.max(0, prev - 1));
-    }, 1000);
+    if (!isSupported) {
+      const interval = setInterval(() => {
+        setMockTimeToNextElimination(prev => Math.max(0, prev - 1));
+      }, 1000);
+      return () => clearInterval(interval);
+    }
+  }, [isSupported]);
 
-    return () => clearInterval(interval);
-  }, []);
-
-  // Mock elimination every hour (for demo, we'll simulate it faster)
+  // Refetch contract data when transaction is confirmed
   useEffect(() => {
-    const eliminationInterval = setInterval(() => {
-      if (availableNumbers.length > 1) {
-        const randomIndex = Math.floor(Math.random() * availableNumbers.length);
-        const eliminatedNumber = availableNumbers[randomIndex];
-        
-        setCurrentRound(prev => ({
-          ...prev,
-          eliminatedNumbers: [...prev.eliminatedNumbers, eliminatedNumber],
-          totalPool: prev.totalPool + 0.01 + Math.random() * 0.05, // Add some random bets
-        }));
+    if (isConfirmed) {
+      refetchAll();
+    }
+  }, [isConfirmed, refetchAll]);
 
-        // Check if user's bet was eliminated
-        setUserBets(prev => 
-          prev.map(bet => 
-            bet.number === eliminatedNumber && bet.roundId === currentRound.roundId
-              ? { ...bet, status: 'eliminated' as const }
-              : bet
-          )
-        );
-
-        // Reset countdown
-        setTimeToNextElimination(3600); // 1 hour
-      }
-    }, 60000); // Every minute for demo (should be every hour in production)
-
-    return () => clearInterval(eliminationInterval);
-  }, [availableNumbers.length, currentRound.roundId]);
-
-  const placeBet = (number: number, amount: number) => {
-    const newBet: Bet = {
-      betId: `bet_${Date.now()}`,
-      roundId: currentRound.roundId,
-      user: '0x1234...5678', // Mock user address
-      number,
-      amount,
-      timestamp: new Date(),
-      isWinner: false,
-      status: 'active',
-    };
-
-    setUserBets(prev => [...prev, newBet]);
-    
-    // Update pool with bet amount
-    setCurrentRound(prev => ({
-      ...prev,
-      totalPool: prev.totalPool + amount,
-    }));
+  const placeBet = async (number: number, amount: number) => {
+    if (isSupported) {
+      await contractPlaceBet(number, amount);
+    } else {
+      // Mock implementation for demo
+      console.log(`Mock bet placed: ${number} for ${amount} USDC`);
+    }
   };
 
   return {
     currentRound,
     availableNumbers,
-    eliminatedNumbers: currentRound.eliminatedNumbers,
+    eliminatedNumbers,
     userBets,
     timeToNextElimination,
     placeBet,
     isRoundActive,
+    isSupported,
+    // Transaction states
+    isPending,
+    isConfirming,
+    isConfirmed,
+    error,
   };
 };

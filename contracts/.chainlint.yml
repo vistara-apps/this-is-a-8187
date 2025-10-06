@@ -1,0 +1,126 @@
+# Chainlint configuration for LastStanding smart contract
+version: "1.0"
+
+# Project settings
+project:
+  name: "LastStanding"
+  description: "A provably fair elimination game on Base with USDC"
+  version: "1.0.0"
+
+# Network configurations
+networks:
+  base:
+    chainId: 8453
+    rpcUrl: "https://mainnet.base.org"
+    explorerUrl: "https://basescan.org"
+    nativeCurrency:
+      name: "Ethereum"
+      symbol: "ETH"
+      decimals: 18
+  
+  base-sepolia:
+    chainId: 84532
+    rpcUrl: "https://sepolia.base.org"
+    explorerUrl: "https://sepolia.basescan.org"
+    nativeCurrency:
+      name: "Ethereum"
+      symbol: "ETH"
+      decimals: 18
+
+# Contract addresses (to be filled after deployment)
+contracts:
+  LastStanding:
+    base: "0x0000000000000000000000000000000000000000" # Update after deployment
+    base-sepolia: "0x0000000000000000000000000000000000000000" # Update after deployment
+  
+  USDC:
+    base: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"
+    base-sepolia: "0x036CbD53842c5426634e7929541eC2318f3dCF7e"
+
+# Linting rules
+rules:
+  # Security rules
+  security:
+    - no-unchecked-calls
+    - no-delegatecall
+    - no-selfdestruct
+    - require-nonreentrant
+    - check-effects-interactions
+    - no-tx-origin
+    - no-block-timestamp-manipulation
+  
+  # Gas optimization rules
+  gas:
+    - prefer-custom-errors
+    - avoid-storage-reads-in-loops
+    - use-immutable-for-constants
+    - pack-structs
+    - use-calldata-for-arrays
+  
+  # Code quality rules
+  quality:
+    - consistent-naming
+    - require-natspec
+    - no-magic-numbers
+    - explicit-visibility
+    - order-functions
+    - limit-function-complexity
+
+# Ignore patterns
+ignore:
+  files:
+    - "test/**"
+    - "script/**"
+    - "lib/**"
+  
+  rules:
+    - "no-console-log" # Allow console.log in scripts
+
+# Custom rules for this project
+custom_rules:
+  - name: "usdc-only-payments"
+    description: "Ensure all payments use USDC token"
+    pattern: "transfer|transferFrom"
+    require: "usdcToken"
+  
+  - name: "vrf-randomness"
+    description: "Ensure randomness comes from Chainlink VRF"
+    pattern: "random|eliminate"
+    require: "vrfCoordinator|fulfillRandomWords"
+
+# Deployment verification
+verification:
+  etherscan:
+    apiKey: "${ETHERSCAN_API_KEY}"
+  
+  sourcify:
+    enabled: true
+
+# Testing requirements
+testing:
+  coverage:
+    minimum: 90
+    exclude:
+      - "script/**"
+      - "test/mocks/**"
+  
+  gas_limits:
+    placeBet: 150000
+    eliminateNumber: 200000
+    withdrawWinnings: 100000
+
+# Documentation requirements
+documentation:
+  natspec:
+    required: true
+    functions: true
+    events: true
+    structs: true
+  
+  readme:
+    sections:
+      - "Installation"
+      - "Deployment"
+      - "Usage"
+      - "Security"
+      - "Testing"

@@ -27,7 +27,16 @@ function App() {
     isRoundActive
   } = useGameState();
 
-  const { createSession } = usePaymentContext();
+  const { 
+    createSession, 
+    approveUSDC, 
+    hasAllowance, 
+    hasSufficientBalance, 
+    balance,
+    isPending: paymentPending,
+    isConfirming: paymentConfirming,
+    error: paymentError
+  } = usePaymentContext();
 
   const handleNumberSelect = (number: number) => {
     if (availableNumbers.includes(number) && isConnected) {
@@ -38,9 +47,20 @@ function App() {
   const handlePlaceBet = async () => {
     if (selectedNumber && betAmount && isConnected) {
       try {
-        // For demo purposes, we'll simulate the payment flow
-        await createSession();
-        placeBet(selectedNumber, parseFloat(betAmount));
+        const amount = parseFloat(betAmount);
+        
+        // Check if we need to approve USDC first
+        if (!hasAllowance(amount)) {
+          console.log('Approving USDC...');
+          await approveUSDC(amount);
+          return; // Wait for approval to complete
+        }
+
+        // Create payment session (validates balance and allowance)
+        await createSession(amount);
+        
+        // Place the bet
+        await placeBet(selectedNumber, amount);
         setSelectedNumber(null);
       } catch (error) {
         console.error('Bet placement failed:', error);
@@ -142,23 +162,31 @@ function App() {
                       <div className="flex flex-col sm:flex-row gap-4 items-end">
                         <div className="flex-1">
                           <label className="block text-sm font-medium text-text-muted mb-2">
-                            Bet Amount (ETH)
+                            Bet Amount (USDC)
                           </label>
                           <input
                             type="number"
                             value={betAmount}
                             onChange={(e) => setBetAmount(e.target.value)}
-                            min="0.01"
-                            max="0.5"
-                            step="0.01"
+                            min="1"
+                            max="500"
+                            step="1"
                             className="w-full px-3 py-2 bg-surface border border-border rounded-lg text-text focus:ring-2 focus:ring-primary focus:border-transparent"
                           />
+                          <div className="text-xs text-text-muted mt-1">
+                            Balance: {balance} USDC
+                          </div>
                         </div>
                         <button
                           onClick={handlePlaceBet}
-                          className="px-6 py-2 bg-primary hover:bg-primary-hover text-white rounded-lg font-medium transition-all shadow-glow hover:shadow-glow-accent"
+                          disabled={paymentPending || paymentConfirming || !hasSufficientBalance(parseFloat(betAmount))}
+                          className="px-6 py-2 bg-primary hover:bg-primary-hover disabled:bg-surface disabled:text-text-muted text-white rounded-lg font-medium transition-all shadow-glow hover:shadow-glow-accent disabled:shadow-none"
                         >
-                          Lock In #{selectedNumber}
+                          {paymentPending || paymentConfirming ? (
+                            hasAllowance(parseFloat(betAmount)) ? 'Placing Bet...' : 'Approving USDC...'
+                          ) : (
+                            `Lock In #${selectedNumber}`
+                          )}
                         </button>
                       </div>
                     </div>
@@ -194,9 +222,11 @@ function App() {
                     <li>• Pick a number from 1-24</li>
                     <li>• One number eliminated every hour</li>
                     <li>• Last standing number wins the pool</li>
-                    <li>• Minimum bet: 0.01 ETH</li>
+                    <li>• Minimum bet: 1 USDC</li>
+                    <li>• Maximum bet: 500 USDC</li>
                     <li>• 2% platform fee</li>
                     <li>• Provably fair with Chainlink VRF</li>
+                    <li>• Built on Base network</li>
                   </ul>
                 </div>
               </div>
