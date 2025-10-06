@@ -13,9 +13,7 @@
     "clean": "forge clean"
   },
   "dependencies": {},
-  "devDependencies": {
-    "chainlint": "^1.0.0"
-  },
+  "devDependencies": {},
   "keywords": [
     "solidity",
     "smart-contracts",

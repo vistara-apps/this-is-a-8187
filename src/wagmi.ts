@@ -3,7 +3,7 @@ import { base, baseSepolia } from 'wagmi/chains';
 
 export const config = getDefaultConfig({
   appName: 'LastStanding',
-  projectId: 'YOUR_PROJECT_ID', // Get this from WalletConnect Cloud
+  projectId: import.meta.env.VITE_WALLETCONNECT_PROJECT_ID || '9f4bd472c01ba49282b42e5e1874c2af',
   chains: [base, baseSepolia],
   ssr: false,
 });
