@@ -8,14 +8,17 @@ import PoolCounter from './components/PoolCounter';
 import EliminationTicker from './components/EliminationTicker';
 import Leaderboard from './components/Leaderboard';
 import BetCard from './components/BetCard';
+import USDCBalance from './components/USDCBalance';
+import ApprovalButton from './components/ApprovalButton';
 import { useGameState } from './hooks/useGameState';
 import { usePaymentContext } from './hooks/usePaymentContext';
+import { useLastStandingContract } from './hooks/useLastStandingContract';
 
 function App() {
   const { isConnected, address } = useAccount();
   const [view, setView] = useState<'game' | 'spectator' | 'leaderboard'>('game');
   const [selectedNumber, setSelectedNumber] = useState<number | null>(null);
-  const [betAmount, setBetAmount] = useState('0.01');
+  const [betAmount, setBetAmount] = useState('10');
   
   const {
     currentRound,
@@ -28,6 +31,7 @@ function App() {
   } = useGameState();
 
   const { createSession } = usePaymentContext();
+  const { needsApproval } = useLastStandingContract();
 
   const handleNumberSelect = (number: number) => {
     if (availableNumbers.includes(number) && isConnected) {
@@ -38,12 +42,12 @@ function App() {
   const handlePlaceBet = async () => {
     if (selectedNumber && betAmount && isConnected) {
       try {
-        // For demo purposes, we'll simulate the payment flow
-        await createSession();
-        placeBet(selectedNumber, parseFloat(betAmount));
+        // Place bet using the smart contract
+        await placeBet(selectedNumber, parseFloat(betAmount));
         setSelectedNumber(null);
       } catch (error) {
         console.error('Bet placement failed:', error);
+        // You might want to show a user-friendly error message here
       }
     }
   };
@@ -139,27 +143,41 @@ function App() {
                   {/* Bet Controls */}
                   {isConnected && selectedNumber && isRoundActive && (
                     <div className="mt-6 p-4 bg-bg rounded-xl border border-border">
-                      <div className="flex flex-col sm:flex-row gap-4 items-end">
-                        <div className="flex-1">
-                          <label className="block text-sm font-medium text-text-muted mb-2">
-                            Bet Amount (ETH)
-                          </label>
-                          <input
-                            type="number"
-                            value={betAmount}
-                            onChange={(e) => setBetAmount(e.target.value)}
-                            min="0.01"
-                            max="0.5"
-                            step="0.01"
-                            className="w-full px-3 py-2 bg-surface border border-border rounded-lg text-text focus:ring-2 focus:ring-primary focus:border-transparent"
-                          />
+                      <div className="flex flex-col gap-4">
+                        <div className="flex flex-col sm:flex-row gap-4 items-end">
+                          <div className="flex-1">
+                            <label className="block text-sm font-medium text-text-muted mb-2">
+                              Bet Amount (USDC)
+                            </label>
+                            <input
+                              type="number"
+                              value={betAmount}
+                              onChange={(e) => setBetAmount(e.target.value)}
+                              min="1"
+                              max="1000"
+                              step="1"
+                              className="w-full px-3 py-2 bg-surface border border-border rounded-lg text-text focus:ring-2 focus:ring-primary focus:border-transparent"
+                            />
+                          </div>
+                          {needsApproval(betAmount) ? (
+                            <ApprovalButton
+                              amount={betAmount}
+                              onApproved={() => {}}
+                              disabled={!betAmount || parseFloat(betAmount) <= 0}
+                            />
+                          ) : (
+                            <button
+                              onClick={handlePlaceBet}
+                              disabled={!betAmount || parseFloat(betAmount) <= 0}
+                              className="px-6 py-2 bg-primary hover:bg-primary-hover text-white rounded-lg font-medium transition-all shadow-glow hover:shadow-glow-accent disabled:opacity-50 disabled:cursor-not-allowed"
+                            >
+                              Lock In #{selectedNumber}
+                            </button>
+                          )}
                         </div>
-                        <button
-                          onClick={handlePlaceBet}
-                          className="px-6 py-2 bg-primary hover:bg-primary-hover text-white rounded-lg font-medium transition-all shadow-glow hover:shadow-glow-accent"
-                        >
-                          Lock In #{selectedNumber}
-                        </button>
+                        <div className="text-xs text-text-muted">
+                          Min: 1 USDC • Max: 1000 USDC • 2% platform fee
+                        </div>
                       </div>
                     </div>
                   )}
@@ -181,6 +199,9 @@ function App() {
                   </div>
                 </div>
 
+                {/* USDC Balance */}
+                <USDCBalance />
+
                 {/* Elimination Ticker */}
                 <div className="bg-surface rounded-2xl p-6 shadow-card border border-border">
                   <h3 className="text-lg font-semibold mb-4">Recent Eliminations</h3>
@@ -194,7 +215,7 @@ function App() {
                     <li>• Pick a number from 1-24</li>
                     <li>• One number eliminated every hour</li>
                     <li>• Last standing number wins the pool</li>
-                    <li>• Minimum bet: 0.01 ETH</li>
+                    <li>• Minimum bet: 1 USDC</li>
                     <li>• 2% platform fee</li>
                     <li>• Provably fair with Chainlink VRF</li>
                   </ul>

@@ -1,0 +1,208 @@
+[
+  {
+    "inputs": [
+      {"internalType": "address", "name": "_usdcToken", "type": "address"},
+      {"internalType": "address", "name": "_vrfCoordinator", "type": "address"},
+      {"internalType": "uint64", "name": "_subscriptionId", "type": "uint64"},
+      {"internalType": "bytes32", "name": "_keyHash", "type": "bytes32"},
+      {"internalType": "uint256", "name": "_minBetAmount", "type": "uint256"},
+      {"internalType": "uint256", "name": "_maxBetAmount", "type": "uint256"},
+      {"internalType": "uint256", "name": "_platformFeeRate", "type": "uint256"}
+    ],
+    "stateMutability": "nonpayable",
+    "type": "constructor"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {"indexed": true, "internalType": "uint256", "name": "betId", "type": "uint256"},
+      {"indexed": true, "internalType": "uint256", "name": "roundId", "type": "uint256"},
+      {"indexed": true, "internalType": "address", "name": "user", "type": "address"},
+      {"indexed": false, "internalType": "uint256", "name": "number", "type": "uint256"},
+      {"indexed": false, "internalType": "uint256", "name": "amount", "type": "uint256"}
+    ],
+    "name": "BetPlaced",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {"indexed": true, "internalType": "uint256", "name": "roundId", "type": "uint256"},
+      {"indexed": false, "internalType": "uint256", "name": "number", "type": "uint256"},
+      {"indexed": false, "internalType": "uint256", "name": "timestamp", "type": "uint256"}
+    ],
+    "name": "NumberEliminated",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {"indexed": true, "internalType": "uint256", "name": "roundId", "type": "uint256"},
+      {"indexed": false, "internalType": "uint256", "name": "startTime", "type": "uint256"},
+      {"indexed": false, "internalType": "uint256", "name": "endTime", "type": "uint256"}
+    ],
+    "name": "RoundCreated",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {"indexed": true, "internalType": "uint256", "name": "roundId", "type": "uint256"},
+      {"indexed": false, "internalType": "uint256", "name": "winningNumber", "type": "uint256"},
+      {"indexed": false, "internalType": "address", "name": "winner", "type": "address"},
+      {"indexed": false, "internalType": "uint256", "name": "prize", "type": "uint256"}
+    ],
+    "name": "RoundCompleted",
+    "type": "event"
+  },
+  {
+    "inputs": [
+      {"internalType": "uint256", "name": "_eliminationInterval", "type": "uint256"}
+    ],
+    "name": "createRound",
+    "outputs": [{"internalType": "uint256", "name": "roundId", "type": "uint256"}],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {"internalType": "uint256", "name": "_roundId", "type": "uint256"},
+      {"internalType": "uint256", "name": "_number", "type": "uint256"},
+      {"internalType": "uint256", "name": "_amount", "type": "uint256"}
+    ],
+    "name": "placeBet",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {"internalType": "uint256", "name": "_roundId", "type": "uint256"}
+    ],
+    "name": "eliminateNumber",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "getCurrentRound",
+    "outputs": [
+      {
+        "components": [
+          {"internalType": "uint256", "name": "roundId", "type": "uint256"},
+          {"internalType": "uint256", "name": "startTime", "type": "uint256"},
+          {"internalType": "uint256", "name": "endTime", "type": "uint256"},
+          {"internalType": "uint256", "name": "totalPool", "type": "uint256"},
+          {"internalType": "uint256", "name": "platformFee", "type": "uint256"},
+          {"internalType": "uint256[]", "name": "eliminatedNumbers", "type": "uint256[]"},
+          {"internalType": "uint256", "name": "winningNumber", "type": "uint256"},
+          {"internalType": "address", "name": "winner", "type": "address"},
+          {"internalType": "enum ILastStanding.RoundStatus", "name": "status", "type": "uint8"},
+          {"internalType": "uint256", "name": "lastEliminationTime", "type": "uint256"},
+          {"internalType": "uint256", "name": "eliminationInterval", "type": "uint256"}
+        ],
+        "internalType": "struct ILastStanding.Round",
+        "name": "",
+        "type": "tuple"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {"internalType": "uint256", "name": "_roundId", "type": "uint256"}
+    ],
+    "name": "getRound",
+    "outputs": [
+      {
+        "components": [
+          {"internalType": "uint256", "name": "roundId", "type": "uint256"},
+          {"internalType": "uint256", "name": "startTime", "type": "uint256"},
+          {"internalType": "uint256", "name": "endTime", "type": "uint256"},
+          {"internalType": "uint256", "name": "totalPool", "type": "uint256"},
+          {"internalType": "uint256", "name": "platformFee", "type": "uint256"},
+          {"internalType": "uint256[]", "name": "eliminatedNumbers", "type": "uint256[]"},
+          {"internalType": "uint256", "name": "winningNumber", "type": "uint256"},
+          {"internalType": "address", "name": "winner", "type": "address"},
+          {"internalType": "enum ILastStanding.RoundStatus", "name": "status", "type": "uint8"},
+          {"internalType": "uint256", "name": "lastEliminationTime", "type": "uint256"},
+          {"internalType": "uint256", "name": "eliminationInterval", "type": "uint256"}
+        ],
+        "internalType": "struct ILastStanding.Round",
+        "name": "",
+        "type": "tuple"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {"internalType": "address", "name": "_user", "type": "address"},
+      {"internalType": "uint256", "name": "_roundId", "type": "uint256"}
+    ],
+    "name": "getUserBets",
+    "outputs": [
+      {
+        "components": [
+          {"internalType": "uint256", "name": "betId", "type": "uint256"},
+          {"internalType": "uint256", "name": "roundId", "type": "uint256"},
+          {"internalType": "address", "name": "user", "type": "address"},
+          {"internalType": "uint256", "name": "number", "type": "uint256"},
+          {"internalType": "uint256", "name": "amount", "type": "uint256"},
+          {"internalType": "uint256", "name": "timestamp", "type": "uint256"},
+          {"internalType": "bool", "name": "isWinner", "type": "bool"},
+          {"internalType": "enum ILastStanding.BetStatus", "name": "status", "type": "uint8"}
+        ],
+        "internalType": "struct ILastStanding.Bet[]",
+        "name": "",
+        "type": "tuple[]"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {"internalType": "uint256", "name": "_roundId", "type": "uint256"}
+    ],
+    "name": "getAvailableNumbers",
+    "outputs": [{"internalType": "uint256[]", "name": "", "type": "uint256[]"}],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {"internalType": "uint256", "name": "_roundId", "type": "uint256"}
+    ],
+    "name": "getEliminatedNumbers",
+    "outputs": [{"internalType": "uint256[]", "name": "", "type": "uint256[]"}],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "getMinBetAmount",
+    "outputs": [{"internalType": "uint256", "name": "", "type": "uint256"}],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "getMaxBetAmount",
+    "outputs": [{"internalType": "uint256", "name": "", "type": "uint256"}],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [
+      {"internalType": "uint256", "name": "_roundId", "type": "uint256"}
+    ],
+    "name": "withdrawPrize",
+    "outputs": [],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  }
+]

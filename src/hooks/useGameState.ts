@@ -1,6 +1,8 @@
-import { useState, useEffect } from 'react';
+import { useLastStandingContract } from './useLastStandingContract';
+import { RoundStatus, BetStatus, TOTAL_NUMBERS } from '../contracts/config';
 
-interface Round {
+// Legacy interface for backwards compatibility
+interface LegacyRound {
   roundId: number;
   startTime: Date;
   endTime: Date;
@@ -12,7 +14,7 @@ interface Round {
   winner?: string;
 }
 
-interface Bet {
+interface LegacyBet {
   betId: string;
   roundId: number;
   user: string;
@@ -24,92 +26,73 @@ interface Bet {
 }
 
 export const useGameState = () => {
-  const [currentRound, setCurrentRound] = useState<Round>({
-    roundId: 42,
-    startTime: new Date(Date.now() - 3 * 3600000), // Started 3 hours ago
-    endTime: new Date(Date.now() + 21 * 3600000), // Ends in 21 hours
-    status: 'Active',
-    totalPool: 0.1234,
-    platformSeed: 0.05,
-    eliminatedNumbers: [15, 3, 22], // 3 numbers eliminated
-  });
+  const {
+    currentRound,
+    userBets,
+    availableNumbers,
+    eliminatedNumbers,
+    timeToNextElimination,
+    formatUSDC,
+    isRoundActive,
+    placeBet: contractPlaceBet,
+    isNumberAvailable,
+  } = useLastStandingContract();
 
-  const [userBets, setUserBets] = useState<Bet[]>([]);
-  const [timeToNextElimination, setTimeToNextElimination] = useState(2847); // 47 minutes 27 seconds
+  // Convert contract data to legacy format for backwards compatibility
+  const legacyCurrentRound: LegacyRound = currentRound ? {
+    roundId: Number(currentRound.roundId),
+    startTime: new Date(Number(currentRound.startTime) * 1000),
+    endTime: currentRound.endTime > 0 ? new Date(Number(currentRound.endTime) * 1000) : new Date(),
+    status: currentRound.status === RoundStatus.Active ? 'Active' : 
+            currentRound.status === RoundStatus.Completed ? 'Completed' : 'Cancelled',
+    totalPool: parseFloat(formatUSDC(currentRound.totalPool)),
+    platformSeed: parseFloat(formatUSDC(currentRound.platformFee)),
+    eliminatedNumbers: eliminatedNumbers?.map(n => Number(n)) || [],
+    winningNumber: currentRound.winningNumber > 0 ? Number(currentRound.winningNumber) : undefined,
+    winner: currentRound.winner !== '0x0000000000000000000000000000000000000000' ? currentRound.winner : undefined,
+  } : {
+    roundId: 0,
+    startTime: new Date(),
+    endTime: new Date(),
+    status: 'Active' as const,
+    totalPool: 0,
+    platformSeed: 0,
+    eliminatedNumbers: [],
+  };
 
-  // Mock available numbers (24 total minus eliminated)
-  const allNumbers = Array.from({ length: 24 }, (_, i) => i + 1);
-  const availableNumbers = allNumbers.filter(n => !currentRound.eliminatedNumbers.includes(n));
+  const legacyUserBets: LegacyBet[] = userBets?.map(bet => ({
+    betId: bet.betId.toString(),
+    roundId: Number(bet.roundId),
+    user: bet.user,
+    number: Number(bet.number),
+    amount: parseFloat(formatUSDC(bet.amount)),
+    timestamp: new Date(Number(bet.timestamp) * 1000),
+    isWinner: bet.isWinner,
+    status: bet.status === BetStatus.Active ? 'active' :
+            bet.status === BetStatus.Eliminated ? 'eliminated' :
+            bet.status === BetStatus.Won ? 'won' : 'cancelled',
+  })) || [];
 
-  const isRoundActive = currentRound.status === 'Active';
+  // Generate all numbers array for backwards compatibility
+  const allNumbers = Array.from({ length: TOTAL_NUMBERS }, (_, i) => i + 1);
+  const legacyAvailableNumbers = availableNumbers?.map(n => Number(n)) || allNumbers;
 
-  // Countdown timer
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setTimeToNextElimination(prev => Math.max(0, prev - 1));
-    }, 1000);
-
-    return () => clearInterval(interval);
-  }, []);
-
-  // Mock elimination every hour (for demo, we'll simulate it faster)
-  useEffect(() => {
-    const eliminationInterval = setInterval(() => {
-      if (availableNumbers.length > 1) {
-        const randomIndex = Math.floor(Math.random() * availableNumbers.length);
-        const eliminatedNumber = availableNumbers[randomIndex];
-        
-        setCurrentRound(prev => ({
-          ...prev,
-          eliminatedNumbers: [...prev.eliminatedNumbers, eliminatedNumber],
-          totalPool: prev.totalPool + 0.01 + Math.random() * 0.05, // Add some random bets
-        }));
-
-        // Check if user's bet was eliminated
-        setUserBets(prev => 
-          prev.map(bet => 
-            bet.number === eliminatedNumber && bet.roundId === currentRound.roundId
-              ? { ...bet, status: 'eliminated' as const }
-              : bet
-          )
-        );
-
-        // Reset countdown
-        setTimeToNextElimination(3600); // 1 hour
-      }
-    }, 60000); // Every minute for demo (should be every hour in production)
-
-    return () => clearInterval(eliminationInterval);
-  }, [availableNumbers.length, currentRound.roundId]);
-
-  const placeBet = (number: number, amount: number) => {
-    const newBet: Bet = {
-      betId: `bet_${Date.now()}`,
-      roundId: currentRound.roundId,
-      user: '0x1234...5678', // Mock user address
-      number,
-      amount,
-      timestamp: new Date(),
-      isWinner: false,
-      status: 'active',
-    };
-
-    setUserBets(prev => [...prev, newBet]);
-    
-    // Update pool with bet amount
-    setCurrentRound(prev => ({
-      ...prev,
-      totalPool: prev.totalPool + amount,
-    }));
+  const placeBet = async (number: number, amount: number) => {
+    try {
+      await contractPlaceBet(number, amount.toString());
+    } catch (error) {
+      console.error('Failed to place bet:', error);
+      throw error;
+    }
   };
 
   return {
-    currentRound,
-    availableNumbers,
-    eliminatedNumbers: currentRound.eliminatedNumbers,
-    userBets,
+    currentRound: legacyCurrentRound,
+    availableNumbers: legacyAvailableNumbers,
+    eliminatedNumbers: legacyCurrentRound.eliminatedNumbers,
+    userBets: legacyUserBets,
     timeToNextElimination,
     placeBet,
-    isRoundActive,
+    isRoundActive: isRoundActive(),
   };
 };

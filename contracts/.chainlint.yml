@@ -1,0 +1,121 @@
+# Chainlint configuration for LastStanding smart contracts
+version: "1.0"
+
+# Project settings
+project:
+  name: "LastStanding"
+  description: "Decentralized elimination game smart contracts"
+  version: "1.0.0"
+
+# Solidity compiler settings
+solidity:
+  version: "0.8.19"
+  optimizer:
+    enabled: true
+    runs: 200
+  
+# Linting rules
+rules:
+  # Security rules
+  security:
+    - no-unused-variables
+    - no-unused-imports
+    - check-reentrancy
+    - check-overflow
+    - validate-external-calls
+    - check-access-control
+    - verify-state-changes
+    - check-gas-limits
+    
+  # Code quality rules
+  quality:
+    - consistent-naming
+    - proper-visibility
+    - documentation-required
+    - event-emission
+    - error-handling
+    - function-complexity
+    
+  # Best practices
+  practices:
+    - use-safe-math
+    - check-return-values
+    - validate-inputs
+    - proper-inheritance
+    - interface-compliance
+    - gas-optimization
+
+# File patterns to lint
+include:
+  - "src/**/*.sol"
+  - "test/**/*.sol"
+  - "script/**/*.sol"
+
+# File patterns to exclude
+exclude:
+  - "lib/**/*.sol"
+  - "out/**/*.sol"
+  - "cache/**/*.sol"
+
+# Severity levels
+severity:
+  error:
+    - security.*
+    - check-reentrancy
+    - validate-external-calls
+    - check-access-control
+    
+  warning:
+    - quality.*
+    - gas-optimization
+    - function-complexity
+    
+  info:
+    - documentation-required
+    - consistent-naming
+
+# Custom rules for this project
+custom_rules:
+  - name: "usdc-integration"
+    description: "Ensure proper USDC token integration"
+    pattern: "IERC20.*safeTransfer"
+    severity: "error"
+    
+  - name: "vrf-usage"
+    description: "Validate Chainlink VRF implementation"
+    pattern: "fulfillRandomWords"
+    severity: "error"
+    
+  - name: "round-state-management"
+    description: "Check round state transitions"
+    pattern: "RoundStatus\\."
+    severity: "warning"
+
+# Integration settings
+integrations:
+  foundry:
+    enabled: true
+    test_command: "forge test"
+    coverage_command: "forge coverage"
+    
+  slither:
+    enabled: true
+    config_file: "slither.config.json"
+    
+  mythril:
+    enabled: false
+    
+  echidna:
+    enabled: false
+
+# Output settings
+output:
+  format: "json"
+  file: "chainlint-report.json"
+  console: true
+  
+# CI/CD integration
+ci:
+  fail_on_error: true
+  fail_on_warning: false
+  generate_badge: true

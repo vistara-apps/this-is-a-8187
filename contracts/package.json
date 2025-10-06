@@ -1,0 +1,32 @@
+{
+  "name": "laststanding-contracts",
+  "version": "1.0.0",
+  "description": "Smart contracts for LastStanding elimination game",
+  "scripts": {
+    "build": "forge build",
+    "test": "forge test -vvv",
+    "test:coverage": "forge coverage",
+    "deploy:sepolia": "forge script script/Deploy.s.sol --rpc-url $BASE_SEPOLIA_RPC_URL --broadcast --verify",
+    "deploy:mainnet": "forge script script/Deploy.s.sol --rpc-url $BASE_RPC_URL --broadcast --verify",
+    "lint": "chainlint .",
+    "slither": "slither . --config-file slither.config.json",
+    "clean": "forge clean",
+    "install": "forge install",
+    "update": "forge update"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "chainlint": "^1.0.0"
+  },
+  "keywords": [
+    "solidity",
+    "smart-contracts",
+    "base",
+    "usdc",
+    "chainlink-vrf",
+    "defi",
+    "gaming"
+  ],
+  "author": "LastStanding Team",
+  "license": "MIT"
+}
