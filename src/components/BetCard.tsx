@@ -114,7 +114,7 @@ const BetCard: React.FC<BetCardProps> = ({ bet, variant }) => {
         <div>
           <div className="text-sm text-text-muted mb-1">Bet Amount</div>
           <div className="text-lg font-semibold font-mono">
-            {bet.amount.toFixed(4)} ETH
+            {bet.amount.toFixed(2)} USDC
           </div>
         </div>
         
@@ -129,7 +129,7 @@ const BetCard: React.FC<BetCardProps> = ({ bet, variant }) => {
       {bet.status === 'won' && (
         <div className="mt-4 p-3 bg-success/10 border border-success/30 rounded-lg">
           <div className="text-sm text-success font-semibold">
-            🎉 Congratulations! You won {(bet.amount * 0.98).toFixed(4)} ETH
+            🎉 Congratulations! You won {(bet.amount * 0.98).toFixed(2)} USDC
           </div>
         </div>
       )}
